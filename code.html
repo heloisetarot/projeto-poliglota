@@ -1,0 +1,999 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MONCA — Planejador adaptativo</title>
+<style>
+:root{
+  --ink:#35354b;--muted:#85849b;--bg:#f8f7fc;--white:#fff;
+  --lilac:#e9e2ff;--purple:#8c79d6;--mint:#dff3e9;--green:#5a9d7d;
+  --peach:#ffe9dc;--pink:#f8e2ec;--yellow:#fff2cb;--line:#eeebf4;
+  --shadow:0 10px 30px #4d3c7810
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);font:15px/1.5 Inter,ui-sans-serif,system-ui,-apple-system,Segoe UI,sans-serif;color:var(--ink)}
+button,select,input,textarea{font:inherit}
+button{cursor:pointer;border:0}
+.app{display:grid;grid-template-columns:238px 1fr;min-height:100vh}
+.sidebar{background:#fff;border-right:1px solid var(--line);padding:26px 18px;display:flex;flex-direction:column;gap:26px}
+.brand{display:flex;align-items:center;gap:10px;padding:0 10px;font-size:23px;font-weight:850;letter-spacing:1px}
+.logo{width:37px;height:37px;border-radius:13px;background:var(--lilac);display:grid;place-items:center;font-size:21px}
+.navlabel{font-size:10px;letter-spacing:1.5px;color:#aaa5b8;font-weight:800;padding:0 12px;margin-bottom:8px}
+.nav{display:grid;gap:5px}
+.nav a{color:#77758b;text-decoration:none;padding:11px 13px;border-radius:12px;display:flex;gap:12px;align-items:center;transition:background .15s,color .15s}
+.nav a:hover{background:#f7f5fc}
+.nav a.active{background:#f0ecff;color:#6e5cb6;font-weight:750}
+.side-note{margin-top:auto;background:#f8f5ff;border-radius:18px;padding:16px;color:#77718f;font-size:12px}
+.side-note strong{display:block;color:#62568e;font-size:14px;margin-bottom:5px}
+.main{padding:32px clamp(20px,4vw,54px);max-width:1500px;width:100%;margin:auto}
+.top{display:flex;justify-content:space-between;align-items:center;gap:16px;margin-bottom:26px}
+.eyebrow{color:var(--purple);font-size:11px;letter-spacing:1.5px;font-weight:850;text-transform:uppercase}
+.top h1{font-size:30px;margin:4px 0 2px;letter-spacing:-.8px}
+.sub{color:var(--muted);margin:0}
+.date-pill{background:#fff;border:1px solid var(--line);padding:10px 15px;border-radius:13px;color:#77758b;font-size:13px;white-space:nowrap}
+
+/* Views */
+.view{display:none;animation:fadeIn .2s ease}
+.view.active{display:block}
+@keyframes fadeIn{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:translateY(0)}}
+
+.grid{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(280px,.85fr);gap:20px}
+.grid-2{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+.grid-3{display:grid;grid-template-columns:repeat(3,1fr);gap:20px}
+.panel{background:#fff;border:1px solid var(--line);border-radius:20px;padding:21px;box-shadow:var(--shadow)}
+.hero{background:linear-gradient(115deg,#eee9ff,#f8f4ff 62%,#fdf0f3);border:0;display:flex;justify-content:space-between;gap:16px;align-items:center;margin-bottom:20px}
+.hero h2{font-size:20px;margin:3px 0 5px}
+.hero p{margin:0;color:#77718f;font-size:13px;max-width:680px}
+.hero-emoji{font-size:48px}
+.section-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:15px;gap:12px;flex-wrap:wrap}
+.section-head h2{font-size:17px;margin:0}
+.small{font-size:12px;color:var(--muted)}
+.week-theme{display:flex;align-items:center;gap:13px;background:#fbfaff;border:1px solid #f0ecfa;border-radius:15px;padding:14px;margin-bottom:16px}
+.theme-icon{width:45px;height:45px;border-radius:14px;background:var(--peach);display:grid;place-items:center;font-size:22px}
+.theme-copy{flex:1}
+.theme-copy strong{display:block;font-size:14px}
+.theme-copy span{font-size:12px;color:var(--muted)}
+.tag{border-radius:999px;padding:5px 9px;font-size:11px;font-weight:750;background:#eee9ff;color:#7562bd;white-space:nowrap}
+.tag.mint{background:var(--mint);color:#3c7a5d}
+.tag.peach{background:var(--peach);color:#a85d38}
+
+.task{display:flex;align-items:flex-start;gap:12px;padding:14px 2px;border-bottom:1px solid var(--line)}
+.task:last-child{border:0;padding-bottom:0}
+.check{appearance:none;width:21px;height:21px;border:1.7px solid #d4cfe2;border-radius:7px;flex:none;margin-top:2px;cursor:pointer;position:relative}
+.check:checked{background:#8c79d6;border-color:#8c79d6}
+.check:checked:after{content:'✓';color:white;position:absolute;left:4px;top:-1px;font-size:14px;font-weight:800}
+.task-body{flex:1}
+.task-title{font-weight:750;font-size:14px}
+.task-meta{color:var(--muted);font-size:12px;margin-top:3px}
+.task-desc{font-size:12px;color:#77758b;margin-top:5px}
+.task-time{font-size:12px;color:#77758b;background:#f7f6fa;border-radius:8px;padding:5px 8px;white-space:nowrap}
+.task.done .task-title{text-decoration:line-through;color:#aaa}
+.task.done .task-meta,.task.done .task-desc{opacity:.55}
+
+.progress-wrap{margin:16px 0 0}
+.progress-label{display:flex;justify-content:space-between;font-size:12px;color:var(--muted);margin-bottom:7px}
+.bar{height:8px;background:#f0edf5;border-radius:99px;overflow:hidden}
+.bar span{height:100%;display:block;width:0;background:linear-gradient(90deg,#9d8be0,#75b89a);border-radius:99px;transition:width .25s}
+
+.side-stack{display:grid;gap:18px;align-content:start}
+.language{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}
+.language:last-child{border:0;padding-bottom:0}
+.flag{width:39px;height:39px;border-radius:13px;display:grid;place-items:center;font-size:20px}
+.flag.en{background:#e9f1ff}
+.flag.fr{background:#fff0e7}
+.lang-info{flex:1}
+.lang-info strong{display:block;font-size:13px}
+.lang-info span{font-size:11px;color:var(--muted)}
+.level{font-size:12px;font-weight:800;color:#7867bd}
+
+.review-card{background:#eff8f2;border-radius:15px;padding:15px}
+.review-card strong{display:block;font-size:14px;color:#477c61}
+.review-card p{margin:4px 0 10px;color:#668875;font-size:12px}
+
+.btn{border-radius:11px;padding:9px 14px;background:#8c79d6;color:white;font-weight:750;font-size:12px;transition:opacity .15s,transform .1s}
+.btn:hover{opacity:.92}
+.btn:active{transform:scale(.98)}
+.btn.light{background:#f1edff;color:#715fba}
+.btn.mint{background:var(--mint);color:#3a775b}
+.btn.peach{background:var(--peach);color:#9c5432}
+.btn.ghost{background:#f7f6fa;color:#6d6980}
+.btn.danger{background:#fdeaea;color:#b84a4a}
+
+.select,.input,.textarea{border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--ink);padding:9px 11px;font-size:13px;width:100%}
+.select:focus,.input:focus,.textarea:focus{outline:2px solid #dcd3ff;border-color:#9b89e0}
+.form-grid{display:grid;gap:12px}
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.label{display:block;font-size:12px;color:var(--muted);margin-bottom:4px;font-weight:600}
+
+.bottom{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-top:20px}
+.tip{background:#fff8e7;border:1px solid #f7edcf;border-radius:18px;padding:18px;display:flex;gap:12px}
+.tip .bulb{font-size:23px}
+.tip strong{font-size:13px}
+.tip p{margin:4px 0 0;font-size:12px;color:#8c8060}
+
+.weekdays{display:grid;grid-template-columns:repeat(7,1fr);gap:7px}
+.day{border:1px solid var(--line);border-radius:12px;padding:9px 3px;text-align:center;background:#fff}
+.day small{display:block;color:#aaa;font-size:10px}
+.day b{display:block;font-size:13px;margin:3px}
+.day.active{background:#f0ecff;border-color:#ddd4ff;color:#715fba}
+.day .dot{width:6px;height:6px;background:#83b99a;border-radius:50%;display:block;margin:4px auto 0}
+
+.footnote{font-size:11px;color:#aaa2b4;margin-top:18px}
+.toast{position:fixed;bottom:20px;right:20px;background:#39364d;color:#fff;padding:12px 16px;border-radius:12px;font-size:13px;opacity:0;transform:translateY(8px);transition:.2s;pointer-events:none;max-width:min(90vw,420px);z-index:99}
+.toast.show{opacity:1;transform:translateY(0)}
+.plan-summary{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 14px}
+.summary-chip{background:#f7f5fc;border:1px solid var(--line);border-radius:10px;padding:7px 10px;font-size:11px;color:#716b85}
+.empty-note{background:#fbfaff;padding:22px;border-radius:14px;color:var(--muted);font-size:13px;text-align:center;border:1px dashed #e0daf0}
+.settings-row{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.status{font-size:11px;color:#56866c;margin-top:9px;min-height:16px}
+
+/* Vocabulário */
+.vocab-item{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding:14px;border:1px solid var(--line);border-radius:14px;margin-bottom:10px;background:#fcfbfe}
+.vocab-word{font-weight:800;font-size:15px;color:var(--ink)}
+.vocab-trans{font-size:13px;color:#62568e;margin-top:2px}
+.vocab-ex{font-size:12px;color:var(--muted);font-style:italic;margin-top:5px}
+.vocab-actions{display:flex;align-items:center;gap:6px;flex-shrink:0}
+
+/* Flashcards (Revisões) */
+.flashcard{background:linear-gradient(145deg,#ffffff,#f9f7ff);border:1px solid #e4ddf7;border-radius:22px;padding:34px 24px;text-align:center;min-height:240px;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:12px;box-shadow:var(--shadow)}
+.fc-word{font-size:28px;font-weight:850;color:var(--ink)}
+.fc-answer{border-top:1px dashed #dfd8f2;padding-top:16px;margin-top:8px;width:100%;max-width:460px}
+.fc-trans{font-size:18px;font-weight:700;color:var(--purple)}
+.fc-ex{font-size:13px;color:var(--muted);margin-top:6px;font-style:italic}
+.fc-controls{display:flex;gap:10px;justify-content:center;margin-top:16px;flex-wrap:wrap}
+
+/* Estatísticas */
+.stat-card{background:#fbfaff;border:1px solid var(--line);border-radius:16px;padding:18px;text-align:center}
+.stat-val{font-size:28px;font-weight:850;color:var(--purple);margin:4px 0}
+.stat-lbl{font-size:12px;color:var(--muted)}
+
+@media(max-width:900px){
+  .app{grid-template-columns:1fr}
+  .sidebar{padding:13px 16px;border-right:0;border-bottom:1px solid var(--line);gap:12px}
+  .brand{padding:0 3px}
+  .nav{display:flex;overflow:auto}
+  .navlabel,.side-note{display:none}
+  .nav a{white-space:nowrap;padding:9px 11px;font-size:12px}
+  .main{padding:24px 18px}
+  .grid,.grid-2,.grid-3{grid-template-columns:1fr}
+  .side-stack{grid-template-columns:1fr 1fr}
+  .bottom{grid-template-columns:1fr}
+}
+@media(max-width:560px){
+  .top{align-items:flex-start;flex-direction:column}
+  .top h1{font-size:25px}
+  .hero{align-items:flex-start}
+  .hero-emoji{font-size:36px}
+  .side-stack{grid-template-columns:1fr}
+  .panel{padding:17px}
+  .form-row{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="sidebar">
+    <div class="brand"><span class="logo">✿</span> MONCA</div>
+    <div>
+      <div class="navlabel">SEU ESPAÇO</div>
+      <nav class="nav" id="navMenu">
+        <a href="#inicio" data-tab="inicio">⌂ Início</a>
+        <a class="active" href="#planejador" data-tab="planejador">▦ Planejador</a>
+        <a href="#vocabulario" data-tab="vocabulario">✎ Vocabulário</a>
+        <a href="#revisoes" data-tab="revisoes">↻ Revisões</a>
+        <a href="#estatisticas" data-tab="estatisticas">▥ Estatísticas</a>
+        <a href="#configuracoes" data-tab="configuracoes">⚙ Configurações</a>
+      </nav>
+    </div>
+    <div class="side-note">
+      <strong>Um pouquinho por dia ✨</strong>
+      Seu aprendizado não precisa ser perfeito. Precisa ser possível e constante.
+    </div>
+  </aside>
+
+  <main class="main">
+    <header class="top">
+      <div>
+        <div class="eyebrow" id="pageEyebrow">Seu ritmo, seu caminho</div>
+        <h1 id="pageTitle">Planejador diário</h1>
+        <p class="sub" id="pageSub">Um plano que se ajusta ao tempo disponível e ao seu progresso.</p>
+      </div>
+      <div class="date-pill" id="today"></div>
+    </header>
+
+    <!-- ABA 1: INÍCIO -->
+    <div class="view" id="view-inicio">
+      <section class="panel hero">
+        <div>
+          <div class="eyebrow">Bem-vinda de volta</div>
+          <h2>Pronta para continuar de onde parou?</h2>
+          <p>Seu foco atual alterna entre Inglês (B2 → C1) e Francês (A1 → A2). Acompanhe suas metas diárias e revise o vocabulário salvo.</p>
+        </div>
+        <div class="hero-emoji">🌿</div>
+      </section>
+
+      <div class="grid-3" style="margin-bottom:20px">
+        <div class="panel">
+          <div class="small">Progresso de hoje</div>
+          <div class="stat-val" id="homeProgress">0%</div>
+          <div class="small" id="homeTasksDesc">0 de 0 atividades concluídas</div>
+          <div style="margin-top:12px"><button class="btn" onclick="switchTab('planejador')">Ir para o Planejador</button></div>
+        </div>
+        <div class="panel">
+          <div class="small">Revisões pendentes</div>
+          <div class="stat-val" id="homeDueCount">0</div>
+          <div class="small">Palavras aguardando revisão</div>
+          <div style="margin-top:12px"><button class="btn mint" onclick="switchTab('revisoes')">Revisar agora</button></div>
+        </div>
+        <div class="panel">
+          <div class="small">Experiência acumulada</div>
+          <div class="stat-val" id="homeXp">0 XP</div>
+          <div class="small" id="homeStreak">0 dias estudados registrados</div>
+          <div style="margin-top:12px"><button class="btn light" onclick="switchTab('vocabulario')">Adicionar palavras</button></div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="section-head">
+          <h2>Tema em destaque nesta semana</h2>
+          <span class="tag" id="homeWeekTag">Semana</span>
+        </div>
+        <div class="week-theme" style="margin-bottom:0">
+          <div class="theme-icon" id="homeThemeIcon">📚</div>
+          <div class="theme-copy">
+            <strong id="homeThemeTitle">Tema</strong>
+            <span id="homeThemeSub">Idioma</span>
+          </div>
+          <button class="btn light" onclick="switchTab('planejador')">Abrir atividades</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ABA 2: PLANEJADOR -->
+    <div class="view active" id="view-planejador">
+      <section class="panel hero">
+        <div>
+          <div class="eyebrow">Sua missão de hoje</div>
+          <h2>Pequenos passos também são progresso.</h2>
+          <p>O MONCA distribui o tempo entre revisão, compreensão, produção e vocabulário. Se você não estudar em um dia, o plano segue adiante sem empilhar tarefas atrasadas.</p>
+        </div>
+        <div class="hero-emoji">🌷</div>
+      </section>
+
+      <div class="grid">
+        <section class="panel">
+          <div class="section-head">
+            <h2>Plano de hoje</h2>
+            <span class="small" id="taskCount">0 atividades</span>
+          </div>
+          <div class="week-theme">
+            <div class="theme-icon" id="themeIcon">📚</div>
+            <div class="theme-copy">
+              <strong id="themeTitle">Tema da semana</strong>
+              <span id="themeSub">Idioma em foco</span>
+            </div>
+            <span class="tag" id="weekTag">Semana</span>
+          </div>
+          <div class="plan-summary" id="planSummary"></div>
+          <div id="tasks"></div>
+          <div class="progress-wrap">
+            <div class="progress-label">
+              <span>Seu progresso de hoje</span>
+              <strong id="progressText">0%</strong>
+            </div>
+            <div class="bar"><span id="progressBar"></span></div>
+          </div>
+          <p class="footnote">Marque cada atividade ao concluir (+15 XP por atividade). Seu progresso fica salvo neste navegador.</p>
+        </section>
+
+        <div class="side-stack">
+          <section class="panel">
+            <div class="section-head">
+              <h2>Seus idiomas</h2>
+              <span class="small">Objetivos atuais</span>
+            </div>
+            <div class="language">
+              <div class="flag en">🇬🇧</div>
+              <div class="lang-info">
+                <strong>Inglês</strong>
+                <span>Intermediário avançado · prioridade maior</span>
+              </div>
+              <span class="level">B2 → C1</span>
+            </div>
+            <div class="language">
+              <div class="flag fr">🇫🇷</div>
+              <div class="lang-info">
+                <strong>Francês</strong>
+                <span>Iniciante · progressão gradual</span>
+              </div>
+              <span class="level">A1 → A2</span>
+            </div>
+          </section>
+
+          <section class="panel">
+            <div class="section-head">
+              <h2>Revisões previstas</h2>
+              <span class="tag mint" id="plannerDueBadge">0 pendentes</span>
+            </div>
+            <div class="review-card">
+              <strong>🌱 Caderno conectado</strong>
+              <p id="reviewText">Você tem palavras cadastradas prontas para praticar nos flashcards do MONCA.</p>
+              <button class="btn mint" onclick="switchTab('revisoes')">Iniciar revisão</button>
+            </div>
+          </section>
+
+          <section class="panel">
+            <div class="section-head">
+              <h2>Semana de estudos</h2>
+              <span class="small">Visão geral</span>
+            </div>
+            <div class="weekdays" id="weekdays"></div>
+            <p class="footnote">Os pontos verdes marcam os dias em que você concluiu pelo menos uma atividade.</p>
+          </section>
+        </div>
+      </div>
+
+      <div class="bottom">
+        <section class="panel">
+          <div class="section-head">
+            <h2>Ajuste rápido de tempo</h2>
+            <span class="small">Pode mudar quando quiser</span>
+          </div>
+          <div class="settings-row">
+            <label for="hours" class="small">Carga horária diária</label>
+            <select class="select" id="hours" style="width:auto">
+              <option value="1">1 hora</option>
+              <option value="1.5">1h30</option>
+              <option value="2">2 horas</option>
+              <option value="3">3 horas</option>
+              <option value="4">4 horas</option>
+              <option value="5">5 horas</option>
+            </select>
+            <button class="btn" id="applyBtn">Atualizar plano</button>
+          </div>
+          <div class="status" id="saveStatus"></div>
+          <p class="footnote">A mudança recalcula a duração das atividades preservando o que você já concluiu hoje.</p>
+        </section>
+
+        <section class="tip">
+          <div class="bulb">💡</div>
+          <div>
+            <strong>Sem culpa pelos dias de pausa</strong>
+            <p>Se hoje não der, amanhã começa com o plano daquele dia. O MONCA não transforma atividades não feitas em uma lista infinita de atrasos.</p>
+          </div>
+        </section>
+      </div>
+    </div>
+
+    <!-- ABA 3: VOCABULÁRIO -->
+    <div class="view" id="view-vocabulario">
+      <div class="grid">
+        <section class="panel">
+          <div class="section-head">
+            <h2>Seu caderno de palavras</h2>
+            <div style="display:flex;gap:8px">
+              <select class="select" id="vocabFilterLang" style="width:auto">
+                <option value="all">Todos os idiomas</option>
+                <option value="en">🇬🇧 Inglês</option>
+                <option value="fr">🇫🇷 Francês</option>
+              </select>
+              <input class="input" id="vocabSearch" placeholder="Buscar palavra..." style="width:170px">
+            </div>
+          </div>
+          <div id="vocabList"></div>
+        </section>
+
+        <section class="panel" style="align-self:start">
+          <div class="section-head">
+            <h2>Nova expressão ou palavra</h2>
+            <span class="tag">+10 XP</span>
+          </div>
+          <form id="vocabForm" class="form-grid">
+            <div>
+              <label class="label">Idioma</label>
+              <select class="select" id="vLang" required>
+                <option value="en">🇬🇧 Inglês</option>
+                <option value="fr">🇫🇷 Francês</option>
+              </select>
+            </div>
+            <div>
+              <label class="label">Palavra ou expressão</label>
+              <input class="input" id="vWord" placeholder="Ex: nevertheless / néanmoins" required>
+            </div>
+            <div>
+              <label class="label">Significado / Tradução</label>
+              <input class="input" id="vTrans" placeholder="Ex: no entanto, todavia" required>
+            </div>
+            <div>
+              <label class="label">Frase de exemplo (opcional)</label>
+              <textarea class="textarea" id="vExample" rows="2" placeholder="Ex: It was raining; nevertheless, we went out."></textarea>
+            </div>
+            <button type="submit" class="btn">Salvar no caderno</button>
+          </form>
+        </section>
+      </div>
+    </div>
+
+    <!-- ABA 4: REVISÕES -->
+    <div class="view" id="view-revisoes">
+      <div class="grid">
+        <section class="panel">
+          <div class="section-head">
+            <h2>Sessão de flashcards</h2>
+            <span class="tag" id="reviewCounter">0 na fila</span>
+          </div>
+          <div id="flashcardContainer"></div>
+        </section>
+
+        <section class="panel" style="align-self:start">
+          <div class="section-head">
+            <h2>Como funciona</h2>
+          </div>
+          <p class="small" style="line-height:1.6">
+            1. Tente lembrar o significado da palavra exibida e pense em uma frase com ela.<br><br>
+            2. Clique em <strong>Mostrar resposta</strong> para conferir.<br><br>
+            3. Se você acertou, clique em <strong>Lembrei (+5 XP)</strong> para aumentar o nível de domínio. Se esquecer, clique em <strong>Revisar de novo</strong> para vê-la novamente em breve.
+          </p>
+          <div style="margin-top:16px">
+            <button class="btn light" onclick="resetReviewQueue()">Revisar todas as palavras</button>
+          </div>
+        </section>
+      </div>
+    </div>
+
+    <!-- ABA 5: ESTATÍSTICAS -->
+    <div class="view" id="view-estatisticas">
+      <div class="grid-3" style="margin-bottom:20px">
+        <div class="panel stat-card">
+          <div class="stat-lbl">Pontuação Total</div>
+          <div class="stat-val" id="statXp">0 XP</div>
+          <div class="small" id="statLevel">Nível 1 · Aprendiz</div>
+        </div>
+        <div class="panel stat-card">
+          <div class="stat-lbl">Dias com Estudo</div>
+          <div class="stat-val" id="statDays">0</div>
+          <div class="small">Dias registrados no histórico</div>
+        </div>
+        <div class="panel stat-card">
+          <div class="stat-lbl">Vocabulário Salvo</div>
+          <div class="stat-val" id="statWords">0</div>
+          <div class="small" id="statWordsSplit">0 Inglês · 0 Francês</div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="section-head">
+          <h2>Domínio do vocabulário</h2>
+          <span class="small">Progresso nas revisões</span>
+        </div>
+        <div class="progress-wrap" style="margin-top:0">
+          <div class="progress-label">
+            <span>Palavras consolidadas (Nível 3+)</span>
+            <strong id="masteryPct">0%</strong>
+          </div>
+          <div class="bar"><span id="masteryBar"></span></div>
+        </div>
+        <p class="footnote">Cada vez que você marca "Lembrei" na aba de Revisões, a palavra sobe um nível de domínio.</p>
+      </div>
+    </div>
+
+    <!-- ABA 6: CONFIGURAÇÕES -->
+    <div class="view" id="view-configuracoes">
+      <div class="grid-2">
+        <section class="panel">
+          <div class="section-head">
+            <h2>Rotina de estudos</h2>
+          </div>
+          <div class="form-grid">
+            <div>
+              <label class="label">Carga horária diária padrão</label>
+              <select class="select" id="hoursConfig">
+                <option value="1">1 hora por dia</option>
+                <option value="1.5">1h30 por dia</option>
+                <option value="2">2 horas por dia</option>
+                <option value="3">3 horas por dia</option>
+                <option value="4">4 horas por dia</option>
+                <option value="5">5 horas por dia</option>
+              </select>
+            </div>
+            <div>
+              <button class="btn" id="applyBtnConfig">Salvar preferência</button>
+            </div>
+          </div>
+        </section>
+
+        <section class="panel">
+          <div class="section-head">
+            <h2>Backup e dados locais</h2>
+          </div>
+          <p class="small" style="margin-top:0">Seus dados ficam salvos apenas neste navegador. Você pode baixar uma cópia de segurança ou restaurar um arquivo anterior.</p>
+          <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:14px">
+            <button class="btn light" onclick="exportData()">⬇ Exportar backup (.json)</button>
+            <label class="btn ghost" style="display:inline-block;cursor:pointer">
+              ⬆ Importar backup
+              <input type="file" accept=".json" onchange="importData(event)" style="display:none">
+            </label>
+          </div>
+        </section>
+      </div>
+    </div>
+  </main>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const STORAGE = 'monca_adaptive_v3';
+
+const templates = {
+  review: {title:'Revisão espaçada', meta:'Revisão · Flashcards do MONCA', desc:'Revise os cards cadastrados no seu caderno de vocabulário na aba Revisões.'},
+  comprehension: {title:'Compreensão', meta:'Reading ou Listening', desc:'Trabalhe a compreensão com um texto, vídeo ou áudio adequado ao idioma e ao seu nível.'},
+  production: {title:'Produção', meta:'Writing ou Speaking', desc:'Produza algo com o conteúdo estudado: um parágrafo, um áudio ou uma pequena apresentação.'},
+  vocab: {title:'Vocabulário e gramática', meta:'Tema da semana', desc:'Aprofunde o tema semanal, aprenda expressões em contexto e registre palavras no caderno do MONCA.'},
+  duo: {title:'Missão Duolingo', meta:'Prática complementar', desc:'Use o Duolingo como reforço breve, quando combinar com o objetivo do dia.'},
+  extra: {title:'Prática complementar', meta:'Consolidação', desc:'Retome um ponto de dificuldade ou faça uma atividade curta para consolidar o que aprendeu.'}
+};
+
+const allocations = {
+  1: [['review',10],['comprehension',15],['production',15],['vocab',15],['duo',5]],
+  1.5: [['review',10],['comprehension',25],['production',20],['vocab',20],['duo',10]],
+  2: [['review',15],['comprehension',30],['production',30],['vocab',25],['duo',10]],
+  3: [['review',20],['comprehension',45],['production',45],['vocab',40],['duo',15],['extra',15]],
+  4: [['review',25],['comprehension',60],['production',60],['vocab',55],['duo',20],['extra',20]],
+  5: [['review',30],['comprehension',75],['production',75],['vocab',65],['duo',25],['extra',20]]
+};
+
+const tabHeaders = {
+  inicio: {eyebrow:'Visão geral', title:'Início', sub:'Acompanhe seu ritmo diário e retome seus estudos.'},
+  planejador: {eyebrow:'Seu ritmo, seu caminho', title:'Planejador diário', sub:'Um plano que se ajusta ao tempo disponível e ao seu progresso.'},
+  vocabulario: {eyebrow:'Seu repertório', title:'Caderno de vocabulário', sub:'Guarde palavras e expressões em contexto para revisar depois.'},
+  revisoes: {eyebrow:'Memória ativa', title:'Revisões espaçadas', sub:'Pratique as palavras que você salvou no MONCA.'},
+  estatisticas: {eyebrow:'Sua evolução', title:'Estatísticas', sub:'Consistência importa mais do que intensidade isolada.'},
+  configuracoes: {eyebrow:'Preferências', title:'Configurações', sub:'Personalize sua carga horária e gerencie seus dados.'}
+};
+
+const defaultVocab = [
+  {id: 1, lang: 'en', word: 'nevertheless', trans: 'no entanto, todavia', example: 'The task was difficult; nevertheless, she finished it on time.', level: 1, due: ''},
+  {id: 2, lang: 'fr', word: 'quotidien', trans: 'cotidiano, diário', example: 'J’aime écrire sur ma vie quotidienne en français.', level: 1, due: ''}
+];
+
+let data = {
+  hours: 2,
+  completed: {},
+  date: '',
+  xp: 0,
+  activeDays: [],
+  vocab: defaultVocab
+};
+
+// Carregar dados salvos (migra da v2 se existir)
+try {
+  const saved = JSON.parse(localStorage.getItem(STORAGE) || localStorage.getItem('monca_adaptive_v2') || '{}');
+  if (saved && typeof saved === 'object') {
+    data = {...data, ...saved};
+    if (!Array.isArray(data.vocab)) data.vocab = defaultVocab;
+    if (!Array.isArray(data.activeDays)) data.activeDays = [];
+  }
+} catch(e) {}
+
+const todayKey = new Date().toLocaleDateString('en-CA');
+if (data.date !== todayKey) {
+  data.date = todayKey;
+  data.completed = {};
+  save(false);
+}
+
+function save(showMsg = true) {
+  try {
+    localStorage.setItem(STORAGE, JSON.stringify(data));
+    if (showMsg) {
+      const st = document.getElementById('saveStatus');
+      if (st) st.textContent = 'Alterações salvas neste navegador.';
+    }
+  } catch(e) {
+    toast('Não foi possível salvar no navegador.');
+  }
+}
+
+// Navegação entre abas
+function switchTab(tabId) {
+  if (!tabHeaders[tabId]) tabId = 'planejador';
+  document.querySelectorAll('.nav a').forEach(a => a.classList.toggle('active', a.dataset.tab === tabId));
+  document.querySelectorAll('.view').forEach(v => v.classList.toggle('active', v.id === 'view-' + tabId));
+  const h = tabHeaders[tabId];
+  document.getElementById('pageEyebrow').textContent = h.eyebrow;
+  document.getElementById('pageTitle').textContent = h.title;
+  document.getElementById('pageSub').textContent = h.sub;
+  window.location.hash = tabId;
+  renderAll();
+}
+
+document.querySelectorAll('.nav a').forEach(link => {
+  link.addEventListener('click', (e) => {
+    e.preventDefault();
+    switchTab(link.dataset.tab);
+  });
+});
+
+function weekInfo() {
+  const now = new Date();
+  const monday = new Date(now);
+  monday.setHours(0,0,0,0);
+  monday.setDate(now.getDate() - ((now.getDay() + 6) % 7));
+  const base = new Date(2026, 0, 5);
+  const week = Math.floor((monday - base) / 604800000) + 1;
+  const n = ((week - 1) % 4 + 4) % 4;
+  const english = n % 2 === 0;
+  return {
+    week,
+    english,
+    theme: english ? 'Everyday routines' : 'La vie quotidienne',
+    lang: english ? 'Inglês' : 'Francês',
+    icon: english ? '📚' : '🥐'
+  };
+}
+
+function fmt(min) {
+  return min >= 60 ? `${Math.floor(min/60)}h${min%60 ? String(min%60).padStart(2,'0') : ''}` : `${min} min`;
+}
+
+// Renderização do Planejador
+function renderPlanner() {
+  const w = weekInfo();
+  document.getElementById('themeTitle').textContent = `Tema da semana: ${w.theme}`;
+  document.getElementById('themeSub').textContent = `${w.lang} · aprofundamento durante a semana`;
+  document.getElementById('themeIcon').textContent = w.icon;
+  document.getElementById('weekTag').textContent = `Semana ${w.week}`;
+
+  const tasks = allocations[data.hours] || allocations[2];
+  const list = tasks.map(([key, minutes]) => ({
+    id: key,
+    title: templates[key].title,
+    meta: templates[key].meta,
+    desc: templates[key].desc,
+    minutes
+  }));
+
+  const total = list.reduce((s, t) => s + t.minutes, 0);
+  document.getElementById('planSummary').innerHTML = `
+    <span class="summary-chip">⏱ ${fmt(total)} de atividades</span>
+    <span class="summary-chip">🎯 ${w.lang} em foco</span>
+    <span class="summary-chip">⚖️ Inglês tem maior prioridade no ciclo</span>
+  `;
+
+  const root = document.getElementById('tasks');
+  root.innerHTML = '';
+
+  list.forEach(t => {
+    const row = document.createElement('div');
+    row.className = 'task' + (data.completed[t.id] ? ' done' : '');
+
+    const cb = document.createElement('input');
+    cb.type = 'checkbox';
+    cb.className = 'check';
+    cb.checked = !!data.completed[t.id];
+    cb.setAttribute('aria-label', `Concluir ${t.title}`);
+
+    cb.addEventListener('change', () => {
+      const wasDone = !!data.completed[t.id];
+      data.completed[t.id] = cb.checked;
+
+      if (cb.checked && !wasDone) {
+        data.xp += 15;
+        if (!data.activeDays.includes(todayKey)) data.activeDays.push(todayKey);
+        toast('+15 XP! Atividade concluída.');
+      } else if (!cb.checked && wasDone) {
+        data.xp = Math.max(0, data.xp - 15);
+      }
+
+      save();
+      renderAll();
+    });
+
+    const body = document.createElement('div');
+    body.className = 'task-body';
+    body.innerHTML = `
+      <div class="task-title">${t.title}</div>
+      <div class="task-meta">${t.meta} · ${fmt(t.minutes)}</div>
+      <div class="task-desc">${t.desc}</div>
+    `;
+
+    const time = document.createElement('span');
+    time.className = 'task-time';
+    time.textContent = fmt(t.minutes);
+
+    row.append(cb, body, time);
+    root.append(row);
+  });
+
+  const done = list.filter(t => data.completed[t.id]).length;
+  const pct = Math.round((done / list.length) * 100);
+  const doneMin = list.filter(t => data.completed[t.id]).reduce((s, t) => s + t.minutes, 0);
+
+  document.getElementById('taskCount').textContent = `${done} de ${list.length} concluídas · ${fmt(doneMin)}`;
+  document.getElementById('progressText').textContent = pct + '%';
+  document.getElementById('progressBar').style.width = pct + '%';
+  document.getElementById('hours').value = String(data.hours);
+  document.getElementById('hoursConfig').value = String(data.hours);
+
+  // Atualiza widget de revisões no planejador
+  const due = getDueVocab().length;
+  document.getElementById('plannerDueBadge').textContent = `${due} pendente${due === 1 ? '' : 's'}`;
+  document.getElementById('reviewText').textContent = due > 0
+    ? `Você tem ${due} palavra${due === 1 ? '' : 's'} pronta${due === 1 ? '' : 's'} para revisar agora.`
+    : 'Todas as palavras do seu caderno estão em dia! Adicione novas na aba Vocabulário.';
+
+  renderWeek();
+  return {done, totalCount: list.length, pct};
+}
+
+function renderWeek() {
+  const el = document.getElementById('weekdays');
+  el.innerHTML = '';
+  const now = new Date();
+  const start = new Date(now);
+  start.setDate(now.getDate() - ((now.getDay() + 6) % 7));
+  const names = ['SEG','TER','QUA','QUI','SEX','SÁB','DOM'];
+
+  for (let i = 0; i < 7; i++) {
+    const d = new Date(start);
+    d.setDate(start.getDate() + i);
+    const key = d.toLocaleDateString('en-CA');
+    const cell = document.createElement('div');
+    cell.className = 'day' + (d.toDateString() === now.toDateString() ? ' active' : '');
+    cell.innerHTML = `<small>${names[i]}</small><b>${d.getDate()}</b>`;
+    if (data.activeDays.includes(key)) {
+      const dot = document.createElement('i');
+      dot.className = 'dot';
+      cell.append(dot);
+    }
+    el.append(cell);
+  }
+}
+
+// Vocabulário
+document.getElementById('vocabForm').addEventListener('submit', (e) => {
+  e.preventDefault();
+  const lang = document.getElementById('vLang').value;
+  const word = document.getElementById('vWord').value.trim();
+  const trans = document.getElementById('vTrans').value.trim();
+  const example = document.getElementById('vExample').value.trim();
+  if (!word || !trans) return;
+
+  data.vocab.unshift({
+    id: Date.now(),
+    lang,
+    word,
+    trans,
+    example,
+    level: 1,
+    due: todayKey
+  });
+
+  data.xp += 10;
+  save();
+  e.target.reset();
+  renderAll();
+  toast('Palavra salva no caderno (+10 XP)!');
+});
+
+document.getElementById('vocabFilterLang').addEventListener('change', renderVocab);
+document.getElementById('vocabSearch').addEventListener('input', renderVocab);
+
+function deleteVocab(id) {
+  data.vocab = data.vocab.filter(v => v.id !== id);
+  save();
+  renderAll();
+  toast('Item removido do caderno.');
+}
+
+function renderVocab() {
+  const filterLang = document.getElementById('vocabFilterLang').value;
+  const search = document.getElementById('vocabSearch').value.toLowerCase();
+  const listEl = document.getElementById('vocabList');
+
+  const filtered = data.vocab.filter(v => {
+    const matchLang = filterLang === 'all' || v.lang === filterLang;
+    const matchText = v.word.toLowerCase().includes(search) || v.trans.toLowerCase().includes(search);
+    return matchLang && matchText;
+  });
+
+  if (filtered.length === 0) {
+    listEl.innerHTML = `<div class="empty-note">Nenhuma palavra encontrada. Adicione suas primeiras expressões ao lado!</div>`;
+    return;
+  }
+
+  listEl.innerHTML = filtered.map(v => `
+    <div class="vocab-item">
+      <div>
+        <div class="vocab-word">${v.lang === 'en' ? '🇬🇧' : '🇫🇷'} ${escapeHtml(v.word)}</div>
+        <div class="vocab-trans">${escapeHtml(v.trans)}</div>
+        ${v.example ? `<div class="vocab-ex">"${escapeHtml(v.example)}"</div>` : ''}
+      </div>
+      <div class="vocab-actions">
+        <span class="tag ${v.level >= 3 ? 'mint' : ''}">Nível ${v.level}</span>
+        <button class="btn danger" style="padding:6px 9px" onclick="deleteVocab(${v.id})" title="Excluir">✕</button>
+      </div>
+    </div>
+  `).join('');
+}
+
+// Revisões (Flashcards)
+let revealAnswer = false;
+
+function getDueVocab() {
+  return data.vocab.filter(v => !v.due || v.due <= todayKey);
+}
+
+function resetReviewQueue() {
+  data.vocab.forEach(v => v.due = todayKey);
+  revealAnswer = false;
+  save();
+  renderAll();
+  toast('Fila de revisão reiniciada com todas as palavras.');
+}
+
+function handleReviewResult(id, remembered) {
+  const item = data.vocab.find(v => v.id === id);
+  if (!item) return;
+
+  if (remembered) {
+    item.level = (item.level || 1) + 1;
+    const tomorrow = new Date();
+    tomorrow.setDate(tomorrow.getDate() + Math.min(item.level, 7));
+    item.due = tomorrow.toLocaleDateString('en-CA');
+    data.xp += 5;
+    if (!data.activeDays.includes(todayKey)) data.activeDays.push(todayKey);
+    toast('Boa! +5 XP e nível aumentado.');
+  } else {
+    item.level = 1;
+    // Move para o final da fila de hoje
+    data.vocab = data.vocab.filter(v => v.id !== id);
+    data.vocab.push(item);
+    toast('Sem problemas! Ela voltará no final desta sessão.');
+  }
+
+  revealAnswer = false;
+  save();
+  renderAll();
+}
+
+function renderReviews() {
+  const queue = getDueVocab();
+  document.getElementById('reviewCounter').textContent = `${queue.length} na fila`;
+  const container = document.getElementById('flashcardContainer');
+
+  if (queue.length === 0) {
+    container.innerHTML = `
+      <div class="empty-note">
+        <strong>🎉 Tudo revisado por hoje!</strong><br><br>
+        Você concluiu todas as palavras pendentes. Adicione novas expressões na aba Vocabulário ou clique em "Revisar todas as palavras" para praticar novamente.
+      </div>
+    `;
+    return;
+  }
+
+  const card = queue[0];
+  container.innerHTML = `
+    <div class="flashcard">
+      <span class="tag">${card.lang === 'en' ? '🇬🇧 Inglês' : '🇫🇷 Francês'} · Nível ${card.level}</span>
+      <div class="fc-word">${escapeHtml(card.word)}</div>
+      ${revealAnswer ? `
+        <div class="fc-answer">
+          <div class="fc-trans">${escapeHtml(card.trans)}</div>
+          ${card.example ? `<div class="fc-ex">"${escapeHtml(card.example)}"</div>` : ''}
+        </div>
+        <div class="fc-controls">
+          <button class="btn peach" onclick="handleReviewResult(${card.id}, false)">Revisar de novo</button>
+          <button class="btn mint" onclick="handleReviewResult(${card.id}, true)">✓ Lembrei (+5 XP)</button>
+        </div>
+      ` : `
+        <div class="fc-controls">
+          <button class="btn" onclick="revealAnswer = true; renderReviews()">Mostrar resposta</button>
+        </div>
+      `}
+    </div>
+  `;
+}
+
+// Estatísticas & Início
+function renderStatsAndHome(plannerInfo) {
+  const w = weekInfo();
+  const lvl = Math.floor(data.xp / 100) + 1;
+  const enCount = data.vocab.filter(v => v.lang === 'en').length;
+  const frCount = data.vocab.filter(v => v.lang === 'fr').length;
+  const mastered = data.vocab.filter(v => v.level >= 3).length;
+  const masteryPct = data.vocab.length ? Math.round((mastered / data.vocab.length) * 100) : 0;
+
+  // Início
+  document.getElementById('homeProgress').textContent = plannerInfo.pct + '%';
+  document.getElementById('homeTasksDesc').textContent = `${plannerInfo.done} de ${plannerInfo.totalCount} atividades concluídas`;
+  document.getElementById('homeDueCount').textContent = getDueVocab().length;
+  document.getElementById('homeXp').textContent = `${data.xp} XP`;
+  document.getElementById('homeStreak').textContent = `${data.activeDays.length} dia${data.activeDays.length === 1 ? '' : 's'} registrado${data.activeDays.length === 1 ? '' : 's'}`;
+  document.getElementById('homeWeekTag').textContent = `Semana ${w.week}`;
+  document.getElementById('homeThemeIcon').textContent = w.icon;
+  document.getElementById('homeThemeTitle').textContent = w.theme;
+  document.getElementById('homeThemeSub').textContent = `${w.lang} em foco`;
+
+  // Estatísticas
+  document.getElementById('statXp').textContent = `${data.xp} XP`;
+  document.getElementById('statLevel').textContent = `Nível ${lvl} · Constância ativa`;
+  document.getElementById('statDays').textContent = data.activeDays.length;
+  document.getElementById('statWords').textContent = data.vocab.length;
+  document.getElementById('statWordsSplit').textContent = `${enCount} Inglês · ${frCount} Francês`;
+  document.getElementById('masteryPct').textContent = `${mastered}/${data.vocab.length} (${masteryPct}%)`;
+  document.getElementById('masteryBar').style.width = masteryPct + '%';
+}
+
+// Configurações & Backup
+function updateHours(newVal) {
+  data.hours = Number(newVal);
+  save();
+  renderAll();
+  toast(`Plano atualizado para ${data.hours === 1 ? '1 hora' : data.hours + ' horas'} por dia.`);
+}
+
+document.getElementById('applyBtn').addEventListener('click', () => updateHours(document.getElementById('hours').value));
+document.getElementById('applyBtnConfig').addEventListener('click', () => updateHours(document.getElementById('hoursConfig').value));
+
+function exportData() {
+  const blob = new Blob([JSON.stringify(data, null, 2)], {type: 'application/json'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `monca_backup_${todayKey}.json`;
+  a.click();
+  URL.revokeObjectURL(url);
+  toast('Backup baixado com sucesso!');
+}
+
+function importData(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = (e) => {
+    try {
+      const imported = JSON.parse(e.target.result);
+      if (imported && typeof imported === 'object') {
+        data = {...data, ...imported};
+        save();
+        renderAll();
+        toast('Backup restaurado com sucesso!');
+      }
+    } catch(err) {
+      toast('Arquivo de backup inválido.');
+    }
+  };
+  reader.readAsText(file);
+}
+
+function escapeHtml(str) {
+  return String(str).replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+}
+
+function toast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(window._toastTimer);
+  window._toastTimer = setTimeout(() => t.classList.remove('show'), 3000);
+}
+
+function renderAll() {
+  const plannerInfo = renderPlanner();
+  renderVocab();
+  renderReviews();
+  renderStatsAndHome(plannerInfo);
+}
+
+document.getElementById('today').textContent = new Intl.DateTimeFormat('pt-BR', {
+  weekday: 'long', day: 'numeric', month: 'long'
+}).format(new Date()).replace(/^./, c => c.toUpperCase());
+
+// Inicializa na aba da URL ou Planejador
+const initialTab = window.location.hash.replace('#', '') || 'planejador';
+switchTab(initialTab);
+</script>
+</body>
+</html>
