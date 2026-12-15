@@ -30,9 +30,11 @@ button{cursor:pointer;border:0}
 .eyebrow{color:var(--purple);font-size:11px;letter-spacing:1.5px;font-weight:850;text-transform:uppercase}
 .top h1{font-size:30px;margin:4px 0 2px;letter-spacing:-.8px}
 .sub{color:var(--muted);margin:0}
-.date-pill{background:#fff;border:1px solid var(--line);padding:10px 15px;border-radius:13px;color:#77758b;font-size:13px;white-space:nowrap}
+.top-right{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.date-pill,.sync-pill{background:#fff;border:1px solid var(--line);padding:9px 14px;border-radius:13px;color:#77758b;font-size:12px;white-space:nowrap}
+.sync-pill.ok{background:#eff8f2;border-color:#cde8d7;color:#3c7a5d;font-weight:600}
+.sync-pill.local{background:#fff8e7;border-color:#f3e4bd;color:#8c743a}
 
-/* Views */
 .view{display:none;animation:fadeIn .2s ease}
 .view.active{display:block}
 @keyframes fadeIn{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:translateY(0)}}
@@ -102,7 +104,6 @@ button{cursor:pointer;border:0}
 .select,.input,.textarea{border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--ink);padding:9px 11px;font-size:13px;width:100%}
 .select:focus,.input:focus,.textarea:focus{outline:2px solid #dcd3ff;border-color:#9b89e0}
 .form-grid{display:grid;gap:12px}
-.form-row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .label{display:block;font-size:12px;color:var(--muted);margin-bottom:4px;font-weight:600}
 
 .bottom{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-top:20px}
@@ -127,14 +128,12 @@ button{cursor:pointer;border:0}
 .settings-row{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 .status{font-size:11px;color:#56866c;margin-top:9px;min-height:16px}
 
-/* Vocabulário */
 .vocab-item{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding:14px;border:1px solid var(--line);border-radius:14px;margin-bottom:10px;background:#fcfbfe}
 .vocab-word{font-weight:800;font-size:15px;color:var(--ink)}
 .vocab-trans{font-size:13px;color:#62568e;margin-top:2px}
 .vocab-ex{font-size:12px;color:var(--muted);font-style:italic;margin-top:5px}
 .vocab-actions{display:flex;align-items:center;gap:6px;flex-shrink:0}
 
-/* Flashcards (Revisões) */
 .flashcard{background:linear-gradient(145deg,#ffffff,#f9f7ff);border:1px solid #e4ddf7;border-radius:22px;padding:34px 24px;text-align:center;min-height:240px;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:12px;box-shadow:var(--shadow)}
 .fc-word{font-size:28px;font-weight:850;color:var(--ink)}
 .fc-answer{border-top:1px dashed #dfd8f2;padding-top:16px;margin-top:8px;width:100%;max-width:460px}
@@ -142,7 +141,6 @@ button{cursor:pointer;border:0}
 .fc-ex{font-size:13px;color:var(--muted);margin-top:6px;font-style:italic}
 .fc-controls{display:flex;gap:10px;justify-content:center;margin-top:16px;flex-wrap:wrap}
 
-/* Estatísticas */
 .stat-card{background:#fbfaff;border:1px solid var(--line);border-radius:16px;padding:18px;text-align:center}
 .stat-val{font-size:28px;font-weight:850;color:var(--purple);margin:4px 0}
 .stat-lbl{font-size:12px;color:var(--muted)}
@@ -166,7 +164,6 @@ button{cursor:pointer;border:0}
   .hero-emoji{font-size:36px}
   .side-stack{grid-template-columns:1fr}
   .panel{padding:17px}
-  .form-row{grid-template-columns:1fr}
 }
 </style>
 </head>
@@ -198,7 +195,10 @@ button{cursor:pointer;border:0}
         <h1 id="pageTitle">Planejador diário</h1>
         <p class="sub" id="pageSub">Um plano que se ajusta ao tempo disponível e ao seu progresso.</p>
       </div>
-      <div class="date-pill" id="today"></div>
+      <div class="top-right">
+        <button class="sync-pill local" id="syncBadge" onclick="switchTab('configuracoes')" title="Clique para configurar sincronização">☁ Apenas local</button>
+        <div class="date-pill" id="today"></div>
+      </div>
     </header>
 
     <!-- ABA 1: INÍCIO -->
@@ -283,7 +283,7 @@ button{cursor:pointer;border:0}
             </div>
             <div class="bar"><span id="progressBar"></span></div>
           </div>
-          <p class="footnote">Marque cada atividade ao concluir (+15 XP por atividade). Seu progresso fica salvo neste navegador.</p>
+          <p class="footnote">Marque cada atividade ao concluir (+15 XP por atividade). Tudo sincroniza automaticamente quando sua chave estiver ativa.</p>
         </section>
 
         <div class="side-stack">
@@ -352,7 +352,6 @@ button{cursor:pointer;border:0}
             <button class="btn" id="applyBtn">Atualizar plano</button>
           </div>
           <div class="status" id="saveStatus"></div>
-          <p class="footnote">A mudança recalcula a duração das atividades preservando o que você já concluiu hoje.</p>
         </section>
 
         <section class="tip">
@@ -430,9 +429,9 @@ button{cursor:pointer;border:0}
             <h2>Como funciona</h2>
           </div>
           <p class="small" style="line-height:1.6">
-            1. Tente lembrar o significado da palavra exibida e pense em uma frase com ela.<br><br>
+            1. Tente lembrar o significado da palavra exibida.<br><br>
             2. Clique em <strong>Mostrar resposta</strong> para conferir.<br><br>
-            3. Se você acertou, clique em <strong>Lembrei (+5 XP)</strong> para aumentar o nível de domínio. Se esquecer, clique em <strong>Revisar de novo</strong> para vê-la novamente em breve.
+            3. Clique em <strong>Lembrei (+5 XP)</strong> para avançar o nível ou <strong>Revisar de novo</strong> para ver mais tarde.
           </p>
           <div style="margin-top:16px">
             <button class="btn light" onclick="resetReviewQueue()">Revisar todas as palavras</button>
@@ -473,7 +472,6 @@ button{cursor:pointer;border:0}
           </div>
           <div class="bar"><span id="masteryBar"></span></div>
         </div>
-        <p class="footnote">Cada vez que você marca "Lembrei" na aba de Revisões, a palavra sobe um nível de domínio.</p>
       </div>
     </div>
 
@@ -482,7 +480,26 @@ button{cursor:pointer;border:0}
       <div class="grid-2">
         <section class="panel">
           <div class="section-head">
-            <h2>Rotina de estudos</h2>
+            <h2>☁ Sincronização na nuvem (Celular e Tablet)</h2>
+            <span class="tag mint">Automático</span>
+          </div>
+          <p class="small" style="margin-top:0">Crie uma <strong>Chave Secreta pessoal</strong> (ex.: <code>monica-poliglota-2026</code>) e digite a mesma chave no celular, tablet e computador para manter palavras, XP e tarefas sincronizados.</p>
+          <div class="form-grid" style="margin-top:12px">
+            <div>
+              <label class="label">Sua Chave Secreta de Sincronização</label>
+              <input class="input" id="syncKeyInput" placeholder="Ex: monica-estudos-2026">
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap">
+              <button class="btn" onclick="connectCloud()">Conectar e Sincronizar</button>
+              <button class="btn light" onclick="pullFromCloud(true)">↻ Buscar dados da nuvem</button>
+              <button class="btn ghost" onclick="disconnectCloud()">Desconectar</button>
+            </div>
+          </div>
+        </section>
+
+        <section class="panel">
+          <div class="section-head">
+            <h2>Rotina e Backup manual</h2>
           </div>
           <div class="form-grid">
             <div>
@@ -497,22 +514,18 @@ button{cursor:pointer;border:0}
               </select>
             </div>
             <div>
-              <button class="btn" id="applyBtnConfig">Salvar preferência</button>
+              <button class="btn" id="applyBtnConfig">Salvar carga horária</button>
             </div>
-          </div>
-        </section>
-
-        <section class="panel">
-          <div class="section-head">
-            <h2>Backup e dados locais</h2>
-          </div>
-          <p class="small" style="margin-top:0">Seus dados ficam salvos apenas neste navegador. Você pode baixar uma cópia de segurança ou restaurar um arquivo anterior.</p>
-          <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:14px">
-            <button class="btn light" onclick="exportData()">⬇ Exportar backup (.json)</button>
-            <label class="btn ghost" style="display:inline-block;cursor:pointer">
-              ⬆ Importar backup
-              <input type="file" accept=".json" onchange="importData(event)" style="display:none">
-            </label>
+            <div style="border-top:1px solid var(--line);padding-top:12px;margin-top:4px">
+              <label class="label">Backup de segurança em arquivo</label>
+              <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:6px">
+                <button class="btn light" onclick="exportData()">⬇ Exportar (.json)</button>
+                <label class="btn ghost" style="display:inline-block;cursor:pointer">
+                  ⬆ Importar
+                  <input type="file" accept=".json" onchange="importData(event)" style="display:none">
+                </label>
+              </div>
+            </div>
           </div>
         </section>
       </div>
@@ -523,7 +536,10 @@ button{cursor:pointer;border:0}
 <div class="toast" id="toast"></div>
 
 <script>
+const FIREBASE_URL = "https://monca-sync-default-rtdb.firebaseio.com";
+
 const STORAGE = 'monca_adaptive_v3';
+const SYNC_KEY_STORAGE = 'monca_sync_key';
 
 const templates = {
   review: {title:'Revisão espaçada', meta:'Revisão · Flashcards do MONCA', desc:'Revise os cards cadastrados no seu caderno de vocabulário na aba Revisões.'},
@@ -549,7 +565,7 @@ const tabHeaders = {
   vocabulario: {eyebrow:'Seu repertório', title:'Caderno de vocabulário', sub:'Guarde palavras e expressões em contexto para revisar depois.'},
   revisoes: {eyebrow:'Memória ativa', title:'Revisões espaçadas', sub:'Pratique as palavras que você salvou no MONCA.'},
   estatisticas: {eyebrow:'Sua evolução', title:'Estatísticas', sub:'Consistência importa mais do que intensidade isolada.'},
-  configuracoes: {eyebrow:'Preferências', title:'Configurações', sub:'Personalize sua carga horária e gerencie seus dados.'}
+  configuracoes: {eyebrow:'Preferências', title:'Configurações', sub:'Configure a nuvem, sua carga horária e backups.'}
 };
 
 const defaultVocab = [
@@ -563,12 +579,14 @@ let data = {
   date: '',
   xp: 0,
   activeDays: [],
-  vocab: defaultVocab
+  vocab: defaultVocab,
+  updatedAt: 0
 };
 
-// Carregar dados salvos (migra da v2 se existir)
+let syncKey = localStorage.getItem(SYNC_KEY_STORAGE) || '';
+
 try {
-  const saved = JSON.parse(localStorage.getItem(STORAGE) || localStorage.getItem('monca_adaptive_v2') || '{}');
+  const saved = JSON.parse(localStorage.getItem(STORAGE) || '{}');
   if (saved && typeof saved === 'object') {
     data = {...data, ...saved};
     if (!Array.isArray(data.vocab)) data.vocab = defaultVocab;
@@ -577,25 +595,114 @@ try {
 } catch(e) {}
 
 const todayKey = new Date().toLocaleDateString('en-CA');
-if (data.date !== todayKey) {
-  data.date = todayKey;
-  data.completed = {};
-  save(false);
+function checkDayRollover() {
+  if (data.date !== todayKey) {
+    data.date = todayKey;
+    data.completed = {};
+  }
+}
+checkDayRollover();
+
+function isCloudReady() {
+  return FIREBASE_URL && FIREBASE_URL.startsWith('https://') && syncKey.trim().length >= 4;
+}
+
+function updateSyncBadge(statusText, isOk) {
+  const badge = document.getElementById('syncBadge');
+  badge.textContent = statusText;
+  badge.className = 'sync-pill ' + (isOk ? 'ok' : 'local');
+}
+
+async function pushToCloud() {
+  if (!isCloudReady()) return;
+  const cleanUrl = FIREBASE_URL.replace(/\/$/, '');
+  const safeKey = encodeURIComponent(syncKey.trim().toLowerCase());
+  updateSyncBadge('☁ Salvando...', true);
+  try {
+    const res = await fetch(`${cleanUrl}/usuarios/${safeKey}.json`, {
+      method: 'PUT',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify(data)
+    });
+    if (res.ok) {
+      updateSyncBadge('☁ Sincronizado', true);
+    } else {
+      updateSyncBadge('⚠ Erro na nuvem', false);
+    }
+  } catch (e) {
+    updateSyncBadge('⚠ Offline (salvo local)', false);
+  }
+}
+
+async function pullFromCloud(notify = false) {
+  if (!isCloudReady()) {
+    updateSyncBadge('☁ Apenas local', false);
+    return;
+  }
+  const cleanUrl = FIREBASE_URL.replace(/\/$/, '');
+  const safeKey = encodeURIComponent(syncKey.trim().toLowerCase());
+  updateSyncBadge('☁ Sincronizando...', true);
+  try {
+    const res = await fetch(`${cleanUrl}/usuarios/${safeKey}.json`);
+    if (!res.ok) throw new Error();
+    const cloudData = await res.json();
+    if (cloudData && typeof cloudData === 'object') {
+      if ((cloudData.updatedAt || 0) >= (data.updatedAt || 0)) {
+        data = {...data, ...cloudData};
+        if (!Array.isArray(data.vocab)) data.vocab = [];
+        if (!Array.isArray(data.activeDays)) data.activeDays = [];
+        checkDayRollover();
+        localStorage.setItem(STORAGE, JSON.stringify(data));
+        renderAll();
+        if (notify) toast('Dados atualizados da nuvem!');
+      } else {
+        await pushToCloud();
+        if (notify) toast('Seus dados locais mais recentes foram enviados para a nuvem!');
+      }
+    } else {
+      await pushToCloud();
+      if (notify) toast('Conta conectada! Seus dados atuais foram enviados para a nuvem.');
+    }
+    updateSyncBadge('☁ Sincronizado', true);
+  } catch (e) {
+    updateSyncBadge('⚠ Erro ao conectar', false);
+    if (notify) toast('Não foi possível conectar ao Firebase. Verifique sua internet.');
+  }
+}
+
+function connectCloud() {
+  const val = document.getElementById('syncKeyInput').value.trim();
+  if (val.length < 4) {
+    toast('Digite uma chave secreta com pelo menos 4 caracteres.');
+    return;
+  }
+  syncKey = val;
+  localStorage.setItem(SYNC_KEY_STORAGE, syncKey);
+  pullFromCloud(true);
+}
+
+function disconnectCloud() {
+  syncKey = '';
+  localStorage.removeItem(SYNC_KEY_STORAGE);
+  document.getElementById('syncKeyInput').value = '';
+  updateSyncBadge('☁ Apenas local', false);
+  toast('Sincronização desconectada neste aparelho.');
 }
 
 function save(showMsg = true) {
+  data.updatedAt = Date.now();
   try {
     localStorage.setItem(STORAGE, JSON.stringify(data));
     if (showMsg) {
       const st = document.getElementById('saveStatus');
-      if (st) st.textContent = 'Alterações salvas neste navegador.';
+      if (st) st.textContent = isCloudReady() ? 'Salvo localmente e na nuvem.' : 'Salvo apenas neste navegador.';
     }
+    pushToCloud();
   } catch(e) {
     toast('Não foi possível salvar no navegador.');
   }
 }
 
-// Navegação entre abas
 function switchTab(tabId) {
   if (!tabHeaders[tabId]) tabId = 'planejador';
   document.querySelectorAll('.nav a').forEach(a => a.classList.toggle('active', a.dataset.tab === tabId));
@@ -637,7 +744,6 @@ function fmt(min) {
   return min >= 60 ? `${Math.floor(min/60)}h${min%60 ? String(min%60).padStart(2,'0') : ''}` : `${min} min`;
 }
 
-// Renderização do Planejador
 function renderPlanner() {
   const w = weekInfo();
   document.getElementById('themeTitle').textContent = `Tema da semana: ${w.theme}`;
@@ -672,7 +778,6 @@ function renderPlanner() {
     cb.type = 'checkbox';
     cb.className = 'check';
     cb.checked = !!data.completed[t.id];
-    cb.setAttribute('aria-label', `Concluir ${t.title}`);
 
     cb.addEventListener('change', () => {
       const wasDone = !!data.completed[t.id];
@@ -715,13 +820,13 @@ function renderPlanner() {
   document.getElementById('progressBar').style.width = pct + '%';
   document.getElementById('hours').value = String(data.hours);
   document.getElementById('hoursConfig').value = String(data.hours);
+  document.getElementById('syncKeyInput').value = syncKey;
 
-  // Atualiza widget de revisões no planejador
   const due = getDueVocab().length;
   document.getElementById('plannerDueBadge').textContent = `${due} pendente${due === 1 ? '' : 's'}`;
   document.getElementById('reviewText').textContent = due > 0
     ? `Você tem ${due} palavra${due === 1 ? '' : 's'} pronta${due === 1 ? '' : 's'} para revisar agora.`
-    : 'Todas as palavras do seu caderno estão em dia! Adicione novas na aba Vocabulário.';
+    : 'Todas as palavras do seu caderno estão em dia!';
 
   renderWeek();
   return {done, totalCount: list.length, pct};
@@ -751,7 +856,6 @@ function renderWeek() {
   }
 }
 
-// Vocabulário
 document.getElementById('vocabForm').addEventListener('submit', (e) => {
   e.preventDefault();
   const lang = document.getElementById('vLang').value;
@@ -818,7 +922,6 @@ function renderVocab() {
   `).join('');
 }
 
-// Revisões (Flashcards)
 let revealAnswer = false;
 
 function getDueVocab() {
@@ -830,7 +933,7 @@ function resetReviewQueue() {
   revealAnswer = false;
   save();
   renderAll();
-  toast('Fila de revisão reiniciada com todas as palavras.');
+  toast('Fila de revisão reiniciada.');
 }
 
 function handleReviewResult(id, remembered) {
@@ -847,10 +950,9 @@ function handleReviewResult(id, remembered) {
     toast('Boa! +5 XP e nível aumentado.');
   } else {
     item.level = 1;
-    // Move para o final da fila de hoje
     data.vocab = data.vocab.filter(v => v.id !== id);
     data.vocab.push(item);
-    toast('Sem problemas! Ela voltará no final desta sessão.');
+    toast('Ela voltará no final desta sessão.');
   }
 
   revealAnswer = false;
@@ -867,7 +969,7 @@ function renderReviews() {
     container.innerHTML = `
       <div class="empty-note">
         <strong>🎉 Tudo revisado por hoje!</strong><br><br>
-        Você concluiu todas as palavras pendentes. Adicione novas expressões na aba Vocabulário ou clique em "Revisar todas as palavras" para praticar novamente.
+        Você concluiu todas as palavras pendentes. Adicione novas na aba Vocabulário ou reinicie a fila ao lado.
       </div>
     `;
     return;
@@ -896,7 +998,6 @@ function renderReviews() {
   `;
 }
 
-// Estatísticas & Início
 function renderStatsAndHome(plannerInfo) {
   const w = weekInfo();
   const lvl = Math.floor(data.xp / 100) + 1;
@@ -905,7 +1006,6 @@ function renderStatsAndHome(plannerInfo) {
   const mastered = data.vocab.filter(v => v.level >= 3).length;
   const masteryPct = data.vocab.length ? Math.round((mastered / data.vocab.length) * 100) : 0;
 
-  // Início
   document.getElementById('homeProgress').textContent = plannerInfo.pct + '%';
   document.getElementById('homeTasksDesc').textContent = `${plannerInfo.done} de ${plannerInfo.totalCount} atividades concluídas`;
   document.getElementById('homeDueCount').textContent = getDueVocab().length;
@@ -916,7 +1016,6 @@ function renderStatsAndHome(plannerInfo) {
   document.getElementById('homeThemeTitle').textContent = w.theme;
   document.getElementById('homeThemeSub').textContent = `${w.lang} em foco`;
 
-  // Estatísticas
   document.getElementById('statXp').textContent = `${data.xp} XP`;
   document.getElementById('statLevel').textContent = `Nível ${lvl} · Constância ativa`;
   document.getElementById('statDays').textContent = data.activeDays.length;
@@ -926,7 +1025,6 @@ function renderStatsAndHome(plannerInfo) {
   document.getElementById('masteryBar').style.width = masteryPct + '%';
 }
 
-// Configurações & Backup
 function updateHours(newVal) {
   data.hours = Number(newVal);
   save();
@@ -991,9 +1089,12 @@ document.getElementById('today').textContent = new Intl.DateTimeFormat('pt-BR', 
   weekday: 'long', day: 'numeric', month: 'long'
 }).format(new Date()).replace(/^./, c => c.toUpperCase());
 
-// Inicializa na aba da URL ou Planejador
 const initialTab = window.location.hash.replace('#', '') || 'planejador';
 switchTab(initialTab);
+
+// Sincroniza ao abrir o site e sempre que voltar para a aba do navegador
+pullFromCloud(false);
+window.addEventListener('focus', () => pullFromCloud(false));
 </script>
 </body>
 </html>
